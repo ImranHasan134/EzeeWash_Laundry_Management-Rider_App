@@ -74,8 +74,8 @@ class _RiderOrderDetailsScreenState extends State<RiderOrderDetailsScreen> {
 
       await Supabase.instance.client.from('orders').update(updateData).eq('id', currentOrder['id']);
 
-      // --- RESTORED LOGIC: Update Rider's Cash In Hand ---
-      if (newStatus == 'delivered') {
+      // --- FIXED LOGIC: Only update Cash In Hand if the order is COD ---
+      if (newStatus == 'delivered' && isCOD) {
         final riderId = currentOrder['delivery_rider_id'];
         if (riderId != null) {
           final riderData = await Supabase.instance.client.from('riders').select('cash_in_hand').eq('id', riderId).maybeSingle();
@@ -119,6 +119,10 @@ class _RiderOrderDetailsScreenState extends State<RiderOrderDetailsScreen> {
     final status = currentOrder['status'] as String? ?? '';
     final isDelivery = status == 'out_for_delivery';
     final themeColor = isDelivery ? const Color(0xFF3B82F6) : const Color(0xFF8B5CF6);
+
+    // Payment Logic Evaluation
+    final pm = currentOrder['payment_method']?.toString().toLowerCase() ?? '';
+    bool isCOD = pm.contains('cash') || pm.contains('cod');
 
     final profile = currentOrder['profiles'] as Map?;
     final isAdminOrder = currentOrder['is_manual'] == true;
@@ -250,8 +254,10 @@ class _RiderOrderDetailsScreenState extends State<RiderOrderDetailsScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Cash to Collect', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: textColor)),
-                          Text('৳$totalPrice', style: GoogleFonts.outfit(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.green.shade600)),
+                          // Updated Dynamic Label
+                          Text(isCOD ? 'Cash to Collect' : 'Payment Status', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: textColor)),
+                          // Updated Dynamic Value
+                          Text(isCOD ? '৳$totalPrice' : 'Paid via Card', style: GoogleFonts.outfit(fontSize: isCOD ? 26 : 20, fontWeight: FontWeight.bold, color: Colors.green.shade600)),
                         ],
                       ),
                       Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: Divider(height: 1, color: borderColor)),
@@ -281,7 +287,8 @@ class _RiderOrderDetailsScreenState extends State<RiderOrderDetailsScreen> {
                 else if (status == 'dropped')
                     Center(child: Text('Order is being processed at hub...', style: GoogleFonts.inter(color: subtextColor, fontWeight: FontWeight.bold)))
                   else if (isDelivery)
-                      _buildSlider('Slide to Deliver (Collect ৳$totalPrice)', Colors.green.shade600, () => _processOrderStatus('delivered', 1.0))
+                    // Updated dynamic text for Delivery Slider
+                      _buildSlider(isCOD ? 'Slide to Deliver (Collect ৳$totalPrice)' : 'Slide to Deliver', Colors.green.shade600, () => _processOrderStatus('delivered', 1.0))
                     else if (status == 'delivered')
                         Center(child: Text('Order Completed!', style: GoogleFonts.outfit(color: Colors.green, fontSize: 20, fontWeight: FontWeight.bold))),
 
