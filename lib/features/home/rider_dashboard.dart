@@ -188,7 +188,8 @@ class _RiderDashboardState extends State<RiderDashboard> with WidgetsBindingObse
 
   Future<void> _fetchRiderProfile() async {
     try {
-      final data = await supabase.from('riders').select().eq('id', _riderId).single();
+      // --- UPDATED: Fetch joined store branch name ---
+      final data = await supabase.from('riders').select('*, stores(name)').eq('id', _riderId).single();
 
       final prefs = await SharedPreferences.getInstance();
       final localPassword = prefs.getString('rider_password');
@@ -239,7 +240,7 @@ class _RiderDashboardState extends State<RiderDashboard> with WidgetsBindingObse
       url = Uri.parse('https://www.google.com/maps/search/?api=1&query=$encodedAddress');
     } else {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No location or address provided for this order.'), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No location or address provided for this order.')));
       }
       return;
     }
@@ -512,6 +513,9 @@ class _RiderDashboardState extends State<RiderDashboard> with WidgetsBindingObse
     final avatar = _riderProfile?['avatar_url'] as String?;
     final rating = (_riderProfile?['rating'] as num?)?.toDouble() ?? 5.0;
 
+    // --- UPDATED: Extract and display branch name ---
+    final storeName = _riderProfile?['stores']?['name'] ?? 'Branch Unassigned';
+
     return SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(width: double.infinity, padding: const EdgeInsets.all(32), decoration: BoxDecoration(color: _cardColor, borderRadius: BorderRadius.circular(32), border: Border.all(color: _borderColor), boxShadow: [BoxShadow(color: Colors.black.withOpacity(_isDarkMode ? 0.2 : 0.03), blurRadius: 24, offset: const Offset(0, 10))]), child: Column(children: [
         Container(decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: _primaryBlue.withOpacity(0.2), blurRadius: 20, offset: const Offset(0, 8))]), child: CircleAvatar(radius: 50, backgroundColor: _primaryBlue.withOpacity(0.1), backgroundImage: (avatar != null && avatar.isNotEmpty) ? NetworkImage(avatar) : null, child: avatar == null ? Text(name[0].toUpperCase(), style: GoogleFonts.outfit(fontSize: 36, fontWeight: FontWeight.bold, color: _primaryBlue)) : null)),
@@ -519,6 +523,13 @@ class _RiderDashboardState extends State<RiderDashboard> with WidgetsBindingObse
         Text(name, style: GoogleFonts.outfit(fontSize: 26, fontWeight: FontWeight.w800, color: _textColor, letterSpacing: -0.5)),
         const SizedBox(height: 4),
         Text(_riderProfile?['phone'] ?? '', style: GoogleFonts.inter(fontSize: 15, color: _subtextColor)),
+        const SizedBox(height: 6),
+        // --- UPDATED: Branch Name Display ---
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(color: _primaryBlue.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+          child: Text(storeName, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: _primaryBlue)),
+        ),
         const SizedBox(height: 16),
         Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), decoration: BoxDecoration(color: Colors.amber.withOpacity(0.15), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.amber.withOpacity(0.3))), child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.star_rounded, color: Colors.amber, size: 20), const SizedBox(width: 8), Text('${rating.toStringAsFixed(1)} Rating', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.amber))])),
       ])),
